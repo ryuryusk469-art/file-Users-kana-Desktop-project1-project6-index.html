@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本語 助詞クイズ（安定版）</title>
+<style>
+    body { font-family: "Helvetica Neue", Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 0; text-align: center; color: #333; }
+    header { background: #4a90e2; color: white; padding: 1.5rem 0; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .container { max-width: 500px; margin: 1.5rem auto; background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+    .question-box { font-size: 1.3rem; margin: 1.5rem 0; line-height: 1.8; font-weight: bold; min-height: 80px; display: flex; align-items: center; justify-content: center; }
+    .particle-blank { color: #e53e3e; border-bottom: 3px solid #e53e3e; padding: 0 10px; min-width: 30px; display: inline-block; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+    .choice-btn { background: #fff; border: 2px solid #4a90e2; color: #4a90e2; padding: 0.8rem; border-radius: 10px; font-size: 1.4rem; cursor: pointer; transition: 0.3s; font-weight: bold; }
+    .choice-btn:hover:not(:disabled) { background: #4a90e2; color: white; }
+    .choice-btn:disabled { border-color: #ccc; color: #ccc; cursor: default; }
+    #feedback { font-size: 1.1rem; margin-top: 0.5rem; min-height: 4.5rem; font-weight: bold; }
+    .correct { color: #38a169; }
+    .incorrect { color: #e53e3e; }
+    .next-btn { background: #4a90e2; color: white; border: none; padding: 1rem 2rem; border-radius: 30px; cursor: pointer; font-size: 1.1rem; display: none; margin: 10px auto; box-shadow: 0 4px 0 #357abd; }
+    .next-btn:hover { background: #357abd; }
+    .progress { margin-top: 15px; font-size: 0.9rem; color: #aaa; }
+    /* スタート画面用 */
+    #start-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(74, 144, 226, 0.95); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="start-screen" onclick="startApp()">
+    <h2>📝 助詞クイズ (Particle Quiz)</h2>
+    <p>Click to Start!</p>
+</div>
+
+<header>
+    <h1>📝 助詞クイズ 20題 📝</h1>
+</header>
+
+<div class="container">
+    <div id="quiz-area">
+        <div class="question-box" id="question"></div>
+        <div class="choices">
+            <button class="choice-btn" onclick="checkAnswer('は')">は</button>
+            <button class="choice-btn" onclick="checkAnswer('に')">に</button>
+            <button class="choice-btn" onclick="checkAnswer('で')">で</button>
+            <button class="choice-btn" onclick="checkAnswer('を')">を</button>
+        </div>
+        <div id="feedback"></div>
+        <button id="next-btn" class="next-btn" onclick="nextQuestion()">次の問題へ ➡</button>
+        <div class="progress" id="progress"></div>
+    </div>
+</div>
+
+<script>
+const quizzes = [
+    { q: "わたし ( ? ) スミスです。", a: "は", h: "Topic marker (Pronounced: wa)", read: "わたしわ スミスです。" },
+    { q: "あした、がっこう ( ? ) いきます。", a: "に", h: "Destination" },
+    { q: "こうえん ( ? ) さんぽします。", a: "で", h: "Location of action" },
+    { q: "りんご ( ? ) たべます。", a: "を", h: "Object marker" },
+    { q: "きょう ( ? ) げつようびです。", a: "は", h: "Topic marker (Pronounced: wa)", read: "きょうわ げつようびです。" },
+    { q: "６じ ( ? ) おきます。", a: "に", h: "Specific time" },
+    { q: "としょかん ( ? ) ほんを よみます。", a: "で", h: "Location of action" },
+    { q: "しんぶん ( ? ) よみます。", a: "を", h: "Object marker" },
+    { q: "デパート ( ? ) かいものします。", a: "で", h: "Location of action" },
+    { q: "１０じ ( ? ) ねます。", a: "に", h: "Specific time" },
+    { q: "おんがく ( ? ) ききます。", a: "を", h: "Object marker" },
+    { q: "にほんご ( ? ) べんきょうします。", a: "を", h: "Object marker" },
+    { q: "テニス ( ? ) します。", a: "を", h: "Object marker" },
+    { q: "へや ( ? ) そうじします。", a: "を", h: "Object marker" },
+    { q: "にちようび、うみ ( ? ) いきました。", a: "に", h: "Destination" },
+    { q: "スーパー ( ? ) たまごを かいました。", a: "で", h: "Location of action" },
+    { q: "きのう ( ? ) あめでした。", a: "は", h: "Topic marker (Pronounced: wa)", read: "きのうわ あめでした。" },
+    { q: "うち ( ? ) テレビを みます。", a: "で", h: "Location of action" },
+    { q: "しゅくだい ( ? ) します。", a: "を", h: "Object marker" },
+    { q: "７じ ( ? ) ばんごはんを たべます。", a: "に", h: "Specific time", read: "しちじに ばんごはんを たべます。" }
+];
+
+let currentIndex = 0;
+let isStarted = false;
+
+// アプリを開始する（これでブラウザの音声ブロックを解除）
+function startApp() {
+    document.getElementById('start-screen').style.display = 'none';
+    isStarted = true;
+    updateQuiz();
+}
+
+function speak(text) {
+    if (!isStarted) return;
+    window.speechSynthesis.cancel();
+    const uttr = new SpeechSynthesisUtterance(text);
+    uttr.lang = "ja-JP";
+    uttr.rate = 0.9;
+    window.speechSynthesis.speak(uttr);
+}
+
+function updateQuiz() {
+    const quiz = quizzes[currentIndex];
+    document.getElementById("question").innerHTML = quiz.q.replace("( ? )", '<span class="particle-blank">?</span>');
+    document.getElementById("feedback").textContent = "";
+    document.getElementById("next-btn").style.display = "none";
+    document.getElementById("progress").textContent = `Question: ${currentIndex + 1} / ${quizzes.length}`;
+    
+    const btns = document.getElementsByClassName("choice-btn");
+    for(let btn of btns) btn.disabled = false;
+}
+
+function checkAnswer(choice) {
+    const quiz = quizzes[currentIndex];
+    const feedback = document.getElementById("feedback");
+    const nextBtn = document.getElementById("next-btn");
+    const btns = document.getElementsByClassName("choice-btn");
+
+    for(let btn of btns) btn.disabled = true;
+
+    if (choice === quiz.a) {
+        feedback.innerHTML = `<span class="correct">正解 (Correct!) ⭕</span><br><small>${quiz.h}</small>`;
+        const textToSpeak = quiz.read ? quiz.read : quiz.q.replace("( ? )", quiz.a);
+        speak(textToSpeak);
+    } else {
+        feedback.innerHTML = `<span class="incorrect">残念 (Incorrect...) ❌</span><br><small>正解は「${quiz.a}」です。</small>`;
+    }
+    nextBtn.style.display = "block";
+}
+
+function nextQuestion() {
+    currentIndex++;
+    if (currentIndex >= quizzes.length) {
+        document.getElementById("quiz-area").innerHTML = "<h2>🎉 All Done! 🎉</h2><button class='next-btn' style='display:block' onclick='location.reload()'>Restart Quiz</button>";
+    } else {
+        updateQuiz();
+    }
+}
+</script>
+</body>
+</html>
